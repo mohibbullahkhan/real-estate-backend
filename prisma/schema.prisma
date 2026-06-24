@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id               String    @id @default(uuid())
+  email            String    @unique
+  password         String    // bcrypt hash, never plaintext
+  otpCode          String?   // hashed OTP, never store raw OTP
+  otpExpiry        DateTime?
+  otpVerified      Boolean   @default(false)
+  otpAttempts      Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+enum PropertyType {
+  HOUSE
+  VILLA
+  APARTMENT
+  TOWNHOUSE
+}
+
+enum ListingType {
+  FOR_SALE
+  FOR_RENT
+}
+
+enum PropertyStatus {
+  ACTIVE
+  PENDING
+  SOLD
+  RENTED
+}
+
+model Property {
+  id            String         @id @default(uuid())
+  title         String
+  description   String
+  propertyType  PropertyType
+  listingType   ListingType
+  status        PropertyStatus @default(ACTIVE)
+  featured      Boolean        @default(false)
+
+  price         Decimal
+  bedrooms      Int
+  bathrooms     Int
+  squareArea    Int            // in sqft
+
+  address       String
+  city          String
+  state         String
+  zipCode       String?
+  country       String         @default("USA")
+
+  amenities     String[]       // e.g. ["Swimming Pool", "Smart Home Tech", "3-Car Garage"]
+
+  coverImage    String         // main thumbnail/hero image URL
+  propertyImages  PropertyImage[]
+
+  agentName     String?
+  agentTitle    String?        // e.g. "EverGreen Premium"
+  agentPhoto    String?
+
+  viewCount     Int            @default(0)
+
+  inquiries     Inquiry[]
+
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model PropertyImage {
+  id          String   @id @default(uuid())
+  url         String
+  order       Int      @default(0)
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId  String
+  createdAt   DateTime @default(now())
+}
+
+model Inquiry {
+  id          String        @id @default(uuid())
+  type        InquiryType   @default(QUESTION)
+  name        String
+  email       String
+  phone       String?
+  message     String
+  status      InquiryStatus @default(NEW)
+  property    Property?     @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  propertyId  String?
+  createdAt   DateTime      @default(now())
+}
+
+enum InquiryType {
+  TOUR_REQUEST
+  QUESTION
+  GENERAL
+}
+
+enum InquiryStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
